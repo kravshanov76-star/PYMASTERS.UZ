@@ -1,0 +1,1004 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <link rel="stylesheet" href="{% static "css/pymasters-inline-1.css" %}" />
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090d16">
+    <meta name="description" content="PYMASTERS.UZ - amaliy Python darslari, testlar va kod janglari platformasi.">
+    <title id="page-title">PYMASTERS.UZ - Python Akademiyasi</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- CodeMirror 5 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/eclipse.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/monokai.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+
+    
+</head>
+<body class="theme-midnight">
+
+    <div id="global-notification">
+        <span id="notif-text"></span>
+        <span class="close-notif" onclick="dismissNotification()"><i class="fas fa-times"></i></span>
+    </div>
+
+    <header>
+        <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
+            <button type="button" onclick="toggleSidebar()" class="md:hidden text-[var(--text-muted)] hover:text-white text-xl p-1.5 transition shrink-0"><i class="fas fa-bars"></i></button>
+            <div class="flex flex-col justify-center cursor-pointer shrink-0" onclick="setWorkspaceMode(false)">
+                <div class="font-extrabold text-[16px] sm:text-[22px] tracking-tight text-[var(--text-main)] leading-none mb-0.5"><span>PYMASTERS</span><span style="color: var(--accent);">.UZ</span></div>
+                <div class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-[0.18em] leading-none hidden sm:block">🚀 Premium Akademiya</div>
+            </div>
+
+            <!-- TEPADA PYODIDE & TERMINAL TUGMASI -->
+            <button type="button" id="top-workspace-btn" onclick="toggleWorkspaceMode()" class="top-workspace-btn ml-1 sm:ml-2" title="Pyodide kod muharriri va terminalni ochish">
+                <i class="fas fa-terminal text-emerald-400"></i>
+                <span id="top-workspace-label">Pyodide</span>
+            </button>
+
+            <!-- TEPADA ONLINE KOD JANGI TUGMASI -->
+            <button type="button" onclick="openOnlineBattleComingSoon()" class="top-battle-btn" title="Online Kod Jangi — Tez kunda ishga tushiriladi!">
+                <i class="fas fa-swords text-amber-400"></i>
+                <span class="hidden sm:inline">Kod Jangi</span>
+                <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] sm:text-[10px] font-black border border-amber-500/40 flex items-center gap-1"><span class="soon-dot"></span> <span class="hidden xs:inline">TEZ KUNDA</span></span>
+            </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-4 relative shrink-0">
+            <div id="streak-counter" class="hidden text-orange-500 font-bold text-sm sm:text-lg" title="Davomiylik"><i class="fas fa-fire"></i> <span id="streak-val">0</span></div>
+            <button type="button" onclick="showLeaderboard()" class="text-[var(--text-muted)] hover:text-yellow-400 text-base sm:text-xl p-1.5 transition" title="Reyting"><i class="fas fa-trophy"></i></button>
+            <button type="button" id="student-msg-btn" onclick="toggleStudentInbox()" class="text-[var(--text-muted)] hover:text-purple-400 text-base sm:text-xl p-1.5 transition" title="Adminga Xat" style="display:none;"><i class="fas fa-envelope"></i></button>
+            
+            <div class="relative" id="user-theme-wrapper">
+                <button type="button" onclick="toggleUserThemeMenu(event)" class="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-[var(--border-color)] text-[var(--text-main)] text-xs font-bold transition" title="Dizayn mavzusi">
+                    <i class="fas fa-palette text-sm sm:text-base" style="color: var(--accent);"></i>
+                    <span class="hidden xl:inline" id="current-theme-label">Midnight</span>
+                </button>
+                <div class="user-theme-dropdown" id="user-theme-dropdown" onclick="event.stopPropagation()">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] px-2.5 py-1.5 border-b border-[var(--border-color)] mb-1.5 flex items-center justify-between">
+                        <span><i class="fas fa-swatchbook mr-1"></i> Dizaynni tanlang</span>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-white/10">7 ta</span>
+                    </div>
+                    <div id="user-theme-list"></div>
+                </div>
+            </div>
+
+            <span class="text-[13.5px] font-medium text-[var(--text-main)] hidden 2xl:inline" id="header-greeting"></span>
+            <div onclick="openProfile()" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex justify-center items-center text-white font-bold cursor-pointer text-sm sm:text-base shadow-lg shrink-0" style="background: linear-gradient(135deg, var(--accent), var(--accent-hover));" id="header-avatar">?</div>
+            <button type="button" onclick="logoutUser()" class="text-[var(--danger)] hover:text-white text-base sm:text-lg p-1.5 transition" title="Chiqish"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+    </header>
+
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <div class="layout-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="flex items-center gap-2"><i class="fas fa-layer-group text-base" style="color: var(--accent);"></i> Dastur Mundarijasi</span>
+                    <span id="sidebar-progress-text" class="text-[11px] font-extrabold text-emerald-400">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-[var(--bg-dark)] rounded-full overflow-hidden">
+                    <div id="sidebar-progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="lessons-container" id="lessons-list"></div>
+        </aside>
+        
+        <!-- DARSLAR VA TESTLAR -->
+        <main class="center-panel" id="center-panel">
+            <div class="theory-board" id="theory-board"></div>
+            <button type="button" class="admin-fab-btn" id="admin-panel-btn" onclick="toggleAdminPanel()" title="Boshqaruv paneli"><i class="fas fa-user-shield"></i></button>
+            <button type="button" class="fab-btn" id="chat-fab-btn" onclick="toggleChat()" title="AI Ustoz bilan suhbat"><i class="fas fa-sparkles"></i></button>
+        </main>
+        
+        <!-- PYODIDE KOD MUHARRIRI VA INTERAKTIV TERMINAL -->
+        <section class="right-panel" id="right-panel">
+            <div class="editor-header">
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button type="button" onclick="setWorkspaceMode(false)" class="bg-slate-800 hover:bg-slate-700 text-gray-200 border border-white/15 text-xs font-extrabold py-1.5 px-2.5 sm:px-3 rounded-lg flex items-center gap-1.5 transition">
+                        <i class="fas fa-arrow-left text-blue-400"></i> <span>Darslik</span>
+                    </button>
+                    <div class="mac-dots hidden sm:flex"><div class="mac-dot red"></div><div class="mac-dot yellow"></div><div class="mac-dot green"></div></div>
+                    <span id="active-file-label" class="text-[var(--text-muted)] font-code font-bold text-xs">main.py</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" id="check-task-btn" onclick="checkPracticeTask()" style="display:none;" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-1.5 px-2.5 rounded-md flex items-center gap-1 transition shadow"><i class="fas fa-check-circle"></i> Tekshirish</button>
+                    <button type="button" onclick="startStepByStepVisualizer()" id="step-run-btn" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold py-1.5 px-2.5 rounded-md flex items-center gap-1 transition shadow" title="Kodni qadamma-qadam tahlil qilish"><i class="fas fa-shoe-prints"></i> <span class="hidden sm:inline">Qadamma-qadam</span></button>
+                    <button type="button" onclick="downloadCode()" class="bg-gray-700 hover:bg-gray-600 text-white text-xs font-bold py-1.5 px-2.5 rounded-md transition" title="Yuklab olish"><i class="fas fa-download"></i></button>
+                    <button type="button" onclick="runPython()" id="run-btn" class="text-white text-xs font-bold py-1.5 px-3.5 sm:px-4 rounded-md flex items-center gap-1.5 transition shadow" style="background: var(--accent);"><i class="fas fa-play text-[10px]"></i> Run</button>
+                </div>
+            </div>
+
+            <div class="file-tabs-bar" id="file-tabs-bar"></div>
+
+            <!-- QADAMMA-QADAM PANELI -->
+            <div class="step-debugger-bar" id="step-debugger-bar">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] sm:text-[11px] font-black"><i class="fas fa-shoe-prints mr-1"></i> QADAM</span>
+                        <span id="step-counter-label" class="text-xs font-extrabold text-white font-code">0 / 0</span>
+                        <span id="step-line-info" class="text-[11px] text-amber-300 font-code"></span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="stepMove(-1)" id="step-prev-btn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold disabled:opacity-40"><i class="fas fa-step-backward"></i></button>
+                        <button type="button" onclick="toggleStepAutoPlay()" id="step-auto-btn" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold"><i class="fas fa-play mr-1"></i> Avto</button>
+                        <button type="button" onclick="stepMove(1)" id="step-next-btn" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold disabled:opacity-40"><i class="fas fa-step-forward"></i></button>
+                        <button type="button" onclick="closeStepVisualizer()" class="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-600 text-red-300 hover:text-white text-xs font-bold ml-1"><i class="fas fa-times"></i></button>
+                    </div>
+                </div>
+                <div class="bg-slate-950/90 border border-white/10 rounded-xl p-2 flex flex-col gap-1">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400"><i class="fas fa-memory mr-1"></i> O'zgaruvchilar:</div>
+                    <div id="step-vars-box" class="flex flex-wrap gap-1.5 text-xs font-code text-emerald-300 max-h-20 overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <div id="practice-task-banner" style="display:none;" class="bg-slate-900/95 border-b border-emerald-500/30 px-3 sm:px-4 py-2 text-xs flex items-start justify-between gap-2">
+                <div>
+                    <span class="text-emerald-400 font-bold uppercase tracking-wider mr-1"><i class="fas fa-laptop-code mr-1"></i> Topshiriq:</span>
+                    <span id="practice-task-text" class="text-gray-200"></span>
+                </div>
+                <span id="practice-task-status" class="shrink-0 font-bold"></span>
+            </div>
+            <div id="editor-wrapper">
+                <textarea id="code-editor" spellcheck="false" placeholder="Python kodingizni shu yerga yozing..."></textarea>
+            </div>
+            <div class="terminal-section">
+                <div class="terminal-header">
+                    <span class="flex items-center gap-1.5"><i class="fas fa-terminal text-emerald-400"></i> Terminal</span>
+                    <button type="button" onclick="clearTerminal()" class="text-gray-400 hover:text-white transition flex items-center gap-1"><i class="fas fa-trash-alt"></i> Tozalash</button>
+                </div>
+                <div class="terminal-output font-code" id="terminal-output" onclick="document.getElementById('terminal-cmd-input').focus()"></div>
+                <div class="terminal-input-row font-code" id="terminal-input-row">
+                    <span id="terminal-prompt-sign">&gt;&gt;&gt;</span>
+                    <input type="text" id="terminal-cmd-input" autocomplete="off" spellcheck="false" placeholder="Buyruq yoki input() javobi..." onkeydown="handleTerminalKeyDown(event)">
+                    <button type="button" onclick="submitTerminalInput()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition shrink-0">OK</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ==================== TEPADAGI ONLINE KOD JANGI (TEZ KUNDA) MODALI ==================== -->
+    <div id="online-battle-soon-modal" class="fixed inset-0 bg-black/85 z-[340] hidden items-center justify-center backdrop-blur-md p-4">
+        <div class="bg-[var(--bg-panel)] w-full max-w-lg rounded-3xl border border-amber-500/45 shadow-2xl p-6 sm:p-8 relative text-center max-h-[90dvh] overflow-y-auto">
+            <button type="button" onclick="closeOnlineBattleComingSoon()" class="absolute top-4 right-4 text-gray-400 hover:text-white bg-[var(--bg-dark)] w-9 h-9 rounded-full flex items-center justify-center"><i class="fas fa-times"></i></button>
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-gradient-to-tr from-amber-500 to-red-600 flex items-center justify-center text-white text-3xl sm:text-4xl mx-auto mb-4 shadow-xl">
+                <i class="fas fa-swords"></i>
+            </div>
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-black uppercase tracking-wider mb-3">
+                <span class="soon-dot"></span> TEZ KUNDA ISHGA TUSHIRAMIZ
+            </span>
+            <h3 class="text-xl sm:text-2xl font-black text-white mb-2.5">Online Kod Jangi Rejimi</h3>
+            <p class="text-xs sm:text-sm text-gray-300 leading-relaxed mb-4">
+                Real vaqt rejimida boshqa o'quvchilar bilan jonli bellashish (PvP Online Kod Jangi) <b class="text-amber-400">online rejim yoqilganda</b> ishga tushiriladi!
+            </p>
+            <div class="bg-slate-950/85 border border-blue-500/30 rounded-2xl p-3.5 text-left text-xs text-gray-300 mb-5">
+                <div class="font-extrabold text-blue-400 mb-1"><i class="fas fa-robot mr-1.5"></i> Majburiy qoida:</div>
+                2-darsdan boshlab har bir mavzuning <b>yakuniy testidan o'tganingizdan so'ng</b>, o'sha mavzu bo'yicha <b>AI Bot</b> bilan Kod Jangida g'alaba qozonishingiz shart! Shundan keyingina keyingi dars ochiladi.
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <button type="button" onclick="closeOnlineBattleComingSoon()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl text-sm">Tushunarli</button>
+                <button type="button" id="soon-practice-btn" onclick="closeOnlineBattleComingSoon(); openCodeBattleModal(activeLesson >= 2 ? activeLesson : 2, 'lesson');" class="flex-1 bg-gradient-to-r from-amber-500 to-red-600 hover:from-amber-400 hover:to-red-500 text-white font-extrabold py-3 rounded-xl text-sm shadow-lg">
+                    <i class="fas fa-robot mr-1.5"></i> AI Bot bilan mashq
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== YAKUNIY TESTDAN KEYINGI AI BOT KOD JANGI ARENASI ==================== -->
+    <div class="battle-modal" id="code-battle-modal" style="z-index: 260;">
+        <div class="px-3 sm:px-5 py-3 bg-slate-950/90 border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-red-600 flex items-center justify-center text-white text-base sm:text-lg shadow-lg shrink-0">
+                    <i class="fas fa-swords"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="text-sm sm:text-lg font-black text-white m-0 tracking-tight truncate" id="battle-modal-title">KOD JANGI ARENASI</h3>
+                        <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] sm:text-[10px] font-black flex items-center gap-1"><span class="live-dot"></span> AI BOT JONLI</span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-gray-400 m-0 truncate" id="battle-modal-subtitle">AI Bot yechimni tugatmasidan oldin siz bajaring!</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="bg-slate-900 border border-amber-500/40 px-3 py-1 rounded-xl flex items-center gap-1.5">
+                    <i class="fas fa-stopwatch text-amber-400 text-xs"></i>
+                    <span id="battle-timer-display" class="font-code font-black text-sm sm:text-base text-amber-300">03:00</span>
+                </div>
+                <button type="button" onclick="closeCodeBattleModal()" class="bg-white/10 hover:bg-red-600 text-gray-300 hover:text-white w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition"><i class="fas fa-times"></i></button>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3 sm:p-6 max-w-7xl w-full mx-auto flex flex-col gap-3 sm:gap-4 -webkit-overflow-scrolling-touch" id="battle-arena-body"></div>
+    </div>
+
+    <!-- AI USTOZ -->
+    <div class="chat-modal" id="chat-modal" style="z-index: 200;">
+        <div class="chat-modal-header">
+            <div class="flex items-center gap-3 text-lg sm:text-2xl font-bold text-white"><div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shadow-lg" style="background: linear-gradient(135deg, var(--accent), var(--accent-hover));"><i class="fas fa-sparkles text-white"></i></div> AI Ustoz</div>
+            <button type="button" onclick="toggleChat()" class="bg-[var(--bg-panel)] hover:bg-red-500/20 hover:text-red-400 text-[var(--text-muted)] w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition border border-[var(--border-color)]"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+            <div class="msg bot">Assalomu alaykum! Men AI yordamchingizman. Xatolarni topishga yo'l ko'rsataman, lekin tayyor kod yozib bermayman! 😉</div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="chat-input" placeholder="Ustozga savol yozing..." onkeydown="if(event.key === 'Enter') sendMessage()">
+            <button type="button" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <!-- O'QUVCHI ADMIN INBOX -->
+    <div class="chat-modal" id="student-inbox-modal" style="z-index: 200;">
+        <div class="chat-modal-header">
+            <div class="flex items-center gap-3 text-lg sm:text-2xl font-bold text-white"><div class="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-tr from-purple-600 to-pink-500 rounded-2xl flex items-center justify-center shadow-lg"><i class="fas fa-envelope text-white"></i></div> Adminga Xat</div>
+            <button type="button" onclick="toggleStudentInbox()" class="bg-[var(--bg-panel)] hover:bg-red-500/20 hover:text-red-400 text-[var(--text-muted)] w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition border border-[var(--border-color)]"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="chat-messages" id="student-inbox-messages"></div>
+        <div class="chat-input-area">
+            <input type="text" id="student-inbox-input" placeholder="Adminga xabar yozing..." onkeydown="if(event.key === 'Enter') sendToAdmin()">
+            <button type="button" onclick="sendToAdmin()" class="bg-purple-600"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <!-- ADMIN CHAT JAVOB -->
+    <div class="chat-modal" id="admin-chat-modal" style="z-index: 250;">
+        <div class="chat-modal-header">
+            <div class="flex items-center gap-3 text-lg sm:text-2xl font-bold text-white"><div class="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-tr from-blue-600 to-cyan-500 rounded-2xl flex items-center justify-center shadow-lg"><i class="fas fa-user-circle text-white"></i></div> <span><span id="admin-chat-title" class="text-blue-400">O'quvchi</span> bilan chat</span></div>
+            <button type="button" onclick="closeAdminChat()" class="bg-[var(--bg-panel)] hover:bg-red-500/20 hover:text-red-400 text-[var(--text-muted)] w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition border border-[var(--border-color)]"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="chat-messages" id="admin-chat-messages"></div>
+        <div class="chat-input-area">
+            <input type="text" id="admin-chat-input" placeholder="O'quvchiga xabar yozing..." onkeydown="if(event.key === 'Enter') sendAdminChatMsg()">
+            <button type="button" onclick="sendAdminChatMsg()" class="bg-blue-600"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <!-- ADMIN: TEZKOR QIDIRUV (COMMAND PALETTE CTRL+K) -->
+    <div id="admin-cmd-modal" class="fixed inset-0 bg-black/80 z-[380] hidden items-start justify-center pt-16 backdrop-blur-sm p-3" onclick="if(event.target===this) closeAdminCmd()">
+        <div class="bg-[#0f172a] w-full max-w-xl rounded-2xl border border-blue-500/40 shadow-2xl overflow-hidden">
+            <div class="flex items-center px-4 py-3.5 border-b border-white/10 gap-3">
+                <i class="fas fa-search text-blue-400"></i>
+                <input type="text" id="admin-cmd-input" oninput="renderAdminCmdResults()" placeholder="Foydalanuvchi, mavzu yoki bo'lim qidirish..." class="flex-1 bg-transparent text-white text-sm outline-none">
+                <span class="text-[10px] font-code px-2 py-0.5 rounded bg-white/10 text-gray-400">ESC</span>
+            </div>
+            <div id="admin-cmd-results" class="max-h-80 overflow-y-auto p-2 flex flex-col gap-1"></div>
+        </div>
+    </div>
+
+    <!-- ADMIN: YANGI FOYDALANUVCHI QO'SHISH MODALI -->
+    <div id="admin-add-user-modal" class="fixed inset-0 bg-black/85 z-[360] hidden items-center justify-center backdrop-blur-sm p-3">
+        <div class="bg-[var(--bg-panel)] w-full max-w-lg rounded-3xl border border-emerald-500/40 shadow-2xl p-5 sm:p-6 relative max-h-[90dvh] overflow-y-auto">
+            <button type="button" onclick="closeAddUserModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white bg-[var(--bg-dark)] w-8 h-8 rounded-full flex items-center justify-center"><i class="fas fa-times text-sm"></i></button>
+            <h3 class="text-lg sm:text-xl font-black text-white mb-1"><i class="fas fa-user-plus text-emerald-400 mr-2"></i> Yangi Foydalanuvchi Qo'shish</h3>
+            <p class="text-xs text-gray-400 mb-4">Platformaga yangi o'quvchi yoki moderator qo'shish</p>
+
+            <div class="admin-form-group">
+                <label>Foydalanuvchi Logini (Ismi):</label>
+                <input type="text" id="new-user-login" placeholder="Masalan: Sardor_Dev">
+            </div>
+            <div class="admin-form-group">
+                <label>Paroli (kamida 4 ta belgi):</label>
+                <input type="text" id="new-user-pass" placeholder="Masalan: 12345">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="admin-form-group">
+                    <label>Lavozimi (Rol):</label>
+                    <select id="new-user-role">
+                        <option value="student">🎓 O'quvchi (Student)</option>
+                        <option value="moderator">🛡️ Moderator / Ustoz</option>
+                    </select>
+                </div>
+                <div class="admin-form-group">
+                    <label>Boshlang'ich ochilgan darsgacha:</label>
+                    <select id="new-user-start-lesson"></select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="admin-form-group">
+                    <label>Kod Jangi g'alabalari:</label>
+                    <input type="number" id="new-user-wins" value="0" min="0">
+                </div>
+                <div class="admin-form-group">
+                    <label>Davomiylik (Streak):</label>
+                    <input type="number" id="new-user-streak" value="1" min="1">
+                </div>
+            </div>
+            <div class="flex items-center gap-2 mb-4 bg-amber-500/10 border border-amber-500/30 p-3 rounded-xl">
+                <input type="checkbox" id="new-user-vip" class="w-4 h-4 accent-amber-500">
+                <label for="new-user-vip" class="text-xs font-bold text-amber-300 cursor-pointer m-0">👑 VIP / PRO O'quvchi nishoni berish</label>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-4">
+                <button type="button" onclick="closeAddUserModal()" class="bg-gray-700 hover:bg-gray-600 text-white text-xs font-bold px-5 py-3 rounded-xl">Bekor qilish</button>
+                <button type="button" onclick="adminCreateNewUser()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-6 py-3 rounded-xl shadow-lg"><i class="fas fa-check mr-1"></i> Yaratish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN: FOYDALANUVCHINI TO'LIQ BOSHQARISH / TAHRIRLASH MODALI -->
+    <div id="admin-edit-user-modal" class="fixed inset-0 bg-black/85 z-[360] hidden items-center justify-center backdrop-blur-sm p-3">
+        <div class="bg-[var(--bg-panel)] w-full max-w-2xl rounded-3xl border border-blue-500/40 shadow-2xl p-5 sm:p-6 relative max-h-[90dvh] overflow-y-auto">
+            <button type="button" onclick="closeEditUserModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white bg-[var(--bg-dark)] w-8 h-8 rounded-full flex items-center justify-center"><i class="fas fa-times text-sm"></i></button>
+            <div class="flex items-center gap-3 mb-4 pb-3 border-b border-white/10">
+                <div class="w-11 h-11 rounded-2xl bg-blue-600 flex items-center justify-center text-white text-lg font-black shrink-0" id="edit-user-avatar">U</div>
+                <div class="min-w-0">
+                    <h3 class="text-lg sm:text-xl font-black text-white m-0 truncate" id="edit-user-title">Foydalanuvchini Boshqarish</h3>
+                    <p class="text-xs text-gray-400 m-0 truncate" id="edit-user-subtitle">To'liq nazorat, ruxsatlar, darslarni ochish va parolni tiklash</p>
+                </div>
+            </div>
+
+            <input type="hidden" id="edit-user-target">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                <div class="admin-form-group mb-0">
+                    <label>Yangi parol o'rnatish (bo'sh qoldirilsa o'zgarmaydi):</label>
+                    <input type="text" id="edit-user-pass" placeholder="Yangi parol...">
+                </div>
+                <div class="admin-form-group mb-0">
+                    <label>Foydalanuvchi roli:</label>
+                    <select id="edit-user-role" onchange="toggleEditModPermsBox()">
+                        <option value="student">🎓 O'quvchi (Student)</option>
+                        <option value="moderator">🛡️ Moderator / Ustoz</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- MODERATOR RUXSATLARI -->
+            <div id="edit-mod-perms-box" style="display:none;" class="bg-cyan-950/40 border border-cyan-500/35 rounded-2xl p-4 mb-4">
+                <div class="text-xs font-extrabold text-cyan-300 uppercase mb-2.5"><i class="fas fa-key mr-1"></i> Moderator Ruxsatlari</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-gray-200">
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-studio" class="accent-cyan-500"> Kurs &amp; Test Studiyasi</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-users" class="accent-cyan-500"> Foydalanuvchilar</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-inbox" class="accent-cyan-500"> Xabarlar Markazi</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-ai" class="accent-cyan-500"> AI Ustoz Bazasi</label>
+                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-notify" class="accent-cyan-500"> Global E'lonlar</label>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                <div class="admin-form-group mb-0">
+                    <label>Ochilgan darslar chegarasi:</label>
+                    <select id="edit-user-unlock-upto"></select>
+                </div>
+                <div class="admin-form-group mb-0">
+                    <label>Kod Jangi g'alabalari:</label>
+                    <input type="number" id="edit-user-wins" min="0" value="0">
+                </div>
+                <div class="admin-form-group mb-0">
+                    <label>Davomiylik (Streak):</label>
+                    <input type="number" id="edit-user-streak" min="0" value="1">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4 items-center">
+                <div class="admin-form-group mb-0">
+                    <label>Admin shaxsiy izohi:</label>
+                    <input type="text" id="edit-user-note" placeholder="Masalan: Faol talaba...">
+                </div>
+                <div class="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 p-3 rounded-xl mt-2 md:mt-5">
+                    <input type="checkbox" id="edit-user-vip" class="w-4 h-4 accent-amber-500">
+                    <label for="edit-user-vip" class="text-xs font-bold text-amber-300 cursor-pointer m-0">👑 VIP / PRO Nishon faol</label>
+                </div>
+            </div>
+
+            <div class="bg-slate-950/85 border border-white/10 rounded-2xl p-3.5 mb-4">
+                <div class="text-xs font-extrabold text-amber-400 uppercase mb-2.5"><i class="fas fa-tools mr-1"></i> Tezkor Nazorat Amallari</div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="adminResetUserPenalties()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold px-3 py-2 rounded-xl"><i class="fas fa-unlock-alt mr-1"></i> Jazo va qulflarni nollash</button>
+                    <button type="button" onclick="adminUnlockAllForUser()" class="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold px-3 py-2 rounded-xl"><i class="fas fa-key mr-1"></i> Barcha darslarni ochish</button>
+                    <button type="button" onclick="adminResetUserProgress()" class="bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 text-xs font-bold px-3 py-2 rounded-xl"><i class="fas fa-undo mr-1"></i> Progressni 0 ga tushirish</button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-white/10">
+                <button type="button" onclick="adminDeleteUserConfirm()" class="bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/40 text-xs font-bold px-4 py-2.5 rounded-xl"><i class="fas fa-trash-alt mr-1"></i> O'chirish</button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeEditUserModal()" class="bg-gray-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Yopish</button>
+                    <button type="button" onclick="adminSaveUserEdits()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-black px-5 py-2.5 rounded-xl shadow-lg"><i class="fas fa-save mr-1"></i> Saqlash</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BULK TEST IMPORT MODALI -->
+    <div id="bulk-import-modal" class="fixed inset-0 bg-black/80 z-[350] hidden items-center justify-center backdrop-blur-sm p-3">
+        <div class="bg-[var(--bg-panel)] w-full max-w-2xl rounded-2xl border border-blue-500/40 shadow-2xl p-5 sm:p-6 relative max-h-[90dvh] overflow-y-auto">
+            <button type="button" onclick="closeBulkImportModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white bg-[var(--bg-dark)] w-8 h-8 rounded-full flex items-center justify-center"><i class="fas fa-times text-sm"></i></button>
+            <h3 id="bulk-import-title" class="text-lg sm:text-xl font-bold text-white mb-3"><i class="fas fa-file-import text-blue-400 mr-2"></i> Bazani Ommaviy To'ldirish</h3>
+            <div class="bg-slate-950/90 border border-blue-500/35 rounded-xl p-4 mb-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="text-[11px] text-gray-400 font-bold block mb-1">1. Qaysi mavzuga (Darsga):</label>
+                        <select id="bulk-target-lesson" onchange="onBulkTargetLessonChange()" class="w-full bg-slate-900 border border-white/15 text-white text-xs font-bold px-3 py-2.5 rounded-xl outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="text-[11px] text-gray-400 font-bold block mb-1">2. Qaysi bazaga:</label>
+                        <select id="bulk-target-type" onchange="onBulkTargetTypeChange()" class="w-full bg-slate-900 border border-white/15 text-emerald-300 text-xs font-bold px-3 py-2.5 rounded-xl outline-none">
+                            <option value="final">🎓 Yakuniy Testlar Bazasi</option>
+                            <option value="mini">⚡ Mini-Testlar Bazasi</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="bulk-mini-block-row" style="display:none;" class="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs text-amber-300 font-bold">Qaysi kod bloki ostiga qo‘shilsin?</span>
+                    <select id="bulk-target-mini-block" class="bg-slate-900 border border-amber-500/40 text-amber-300 text-xs font-bold px-3 py-1.5 rounded-lg outline-none">
+                        <option value="0">0-kod bloki</option><option value="1">1-kod bloki</option><option value="2">2-kod bloki</option><option value="3">3-kod bloki</option>
+                    </select>
+                </div>
+            </div>
+            <p class="text-xs text-gray-400 mb-2">Format: <code>Savol matni | Variant A | Variant B | Variant C | To'g'ri_indeks(0,1,2)</code></p>
+            <textarea id="bulk-import-text" rows="6" class="w-full bg-slate-950 border border-white/15 text-white p-3 rounded-xl text-sm font-code outline-none mb-4" placeholder="Python da print() nima qiladi? | Ekranga chiqaradi | O'chiradi | Saqlaydi | 0"></textarea>
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="closeBulkImportModal()" class="bg-gray-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl">Bekor qilish</button>
+                <button type="button" onclick="processBulkImport()" class="bg-blue-600 text-white text-xs font-bold px-6 py-2.5 rounded-xl shadow-lg">Qo'shish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- O'QUVCHI TAHLILI MODALI -->
+    <div id="analytics-modal" class="fixed inset-0 bg-black/80 z-[300] hidden items-center justify-center backdrop-blur-sm p-3">
+        <div class="bg-[var(--bg-panel)] w-full max-w-xl rounded-2xl border border-[var(--border-color)] shadow-2xl p-5 sm:p-6 relative max-h-[88dvh] overflow-y-auto">
+            <button type="button" onclick="document.getElementById('analytics-modal').classList.remove('flex'); document.getElementById('analytics-modal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-white bg-[var(--bg-dark)] w-8 h-8 rounded-full flex items-center justify-center"><i class="fas fa-times text-sm"></i></button>
+            <h2 class="text-xl sm:text-2xl font-bold text-white mb-4"><i class="fas fa-chart-line text-blue-400 mr-2"></i> <span id="an-name" class="text-emerald-400">O'quvchi</span> tahlili</h2>
+            <div class="grid grid-cols-3 gap-2.5 mb-4">
+                <div class="bg-[var(--bg-dark)] p-3 rounded-xl border border-[var(--border-color)]"><p class="text-[var(--text-muted)] text-[10px] mb-1 uppercase font-bold">O'zlashtirish</p><p class="text-base sm:text-lg font-black text-emerald-400" id="an-mastery">0%</p></div>
+                <div class="bg-[var(--bg-dark)] p-3 rounded-xl border border-[var(--border-color)]"><p class="text-[var(--text-muted)] text-[10px] mb-1 uppercase font-bold">Kod Jangi</p><p class="text-base sm:text-lg font-black text-amber-400" id="an-battles">0 g'alaba</p></div>
+                <div class="bg-[var(--bg-dark)] p-3 rounded-xl border border-[var(--border-color)]"><p class="text-[var(--text-muted)] text-[10px] mb-1 uppercase font-bold">Oxirgi faollik</p><p class="text-[11px] font-bold text-white mt-1" id="an-lastseen">-</p></div>
+            </div>
+            <div class="bg-[var(--bg-dark)] p-4 rounded-xl border border-[var(--border-color)]">
+                <p class="text-[var(--text-muted)] text-xs mb-2.5 uppercase font-bold text-red-400">Xatolar va qulflangan darslar tahlili</p>
+                <div id="an-hardest" class="text-white text-sm flex flex-col gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- REYTING MODALI -->
+    <div id="leaderboard-modal" class="fixed inset-0 bg-black/80 z-[300] hidden items-center justify-center backdrop-blur-sm p-3">
+        <div class="bg-[var(--bg-panel)] w-full max-w-md rounded-2xl border border-yellow-500/50 p-5 sm:p-6 relative max-h-[82dvh] flex flex-col">
+            <button type="button" onclick="document.getElementById('leaderboard-modal').classList.remove('flex'); document.getElementById('leaderboard-modal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-white bg-[var(--bg-dark)] w-8 h-8 rounded-full flex items-center justify-center"><i class="fas fa-times text-sm"></i></button>
+            <h2 class="text-xl sm:text-2xl font-black text-white mb-2 text-center"><i class="fas fa-trophy text-yellow-400 mr-2"></i> TOP O'QUVCHILAR</h2>
+            <p class="text-center text-[var(--text-muted)] text-xs mb-4 pb-3 border-b border-[var(--border-color)]">Mavzular va AI Bot Kod Janglarida to'plangan reyting ballari</p>
+            <div id="leaderboard-list" class="flex-1 overflow-y-auto pr-1 flex flex-col gap-2.5"></div>
+        </div>
+    </div>
+
+    <!-- SERTIFIKAT MODALI -->
+    <div id="cert-modal" class="fixed inset-0 bg-black/90 z-[400] hidden items-center justify-center backdrop-blur-md p-3">
+        <div class="w-full max-w-2xl relative max-h-[92dvh] overflow-y-auto">
+            <button type="button" onclick="document.getElementById('cert-modal').classList.remove('flex'); document.getElementById('cert-modal').classList.add('hidden')" class="absolute top-2 right-2 text-white hover:text-red-400 text-2xl z-10"><i class="fas fa-times"></i></button>
+            <div class="bg-slate-900 border-4 border-amber-500 p-6 sm:p-10 rounded-2xl text-center text-white" id="cert-print-area">
+                <i class="fas fa-award text-yellow-400 text-5xl sm:text-6xl mb-3"></i>
+                <h1 class="text-2xl sm:text-4xl font-black mb-2 tracking-widest text-amber-400">SERTIFIKAT</h1>
+                <p class="text-gray-300 text-sm sm:text-lg mb-4 uppercase tracking-widest">Muvaffaqiyatli bitiruv</p>
+                <h2 class="text-3xl sm:text-5xl font-bold text-white mb-4 border-b-2 border-slate-700 inline-block pb-2" id="cert-name">Foydalanuvchi</h2>
+                <p class="text-gray-300 text-xs sm:text-base mb-6">PYMASTERS.UZ Akademiyasining barcha Python Backend darslari, yakuniy testlari va Kod Janglarini muvaffaqiyatli yakunladi.</p>
+                <div class="flex justify-between text-xs sm:text-sm text-gray-400 font-bold px-2 sm:px-8">
+                    <div><span id="cert-date">Sana</span><br>Berilgan sana</div>
+                    <div><span>PYMASTERS.UZ</span><br>Boshqaruv Kengashi</div>
+                </div>
+            </div>
+            <button type="button" onclick="window.print()" class="mt-4 w-full bg-yellow-600 hover:bg-yellow-500 text-white font-bold py-3.5 rounded-xl uppercase">Chop etish / Saqlash</button>
+        </div>
+    </div>
+
+    <!-- ==================== BOSHQARUV PANELI (ADMIN) ==================== -->
+    <div class="admin-modal" id="admin-modal" style="z-index: 200;">
+        <div class="admin-sidebar">
+            <div class="mb-4 p-4 rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/15 to-blue-500/10">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-600 flex items-center justify-center text-white text-lg shrink-0 shadow-lg"><i class="fas fa-crown"></i></div>
+                    <div class="min-w-0">
+                        <div class="font-black text-base text-white leading-none mb-1">Admin Center</div>
+                        <div class="text-[11px] font-bold text-amber-400 truncate" id="admin-sidebar-role">To'liq nazorat markazi</div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" onclick="openAdminCmd()" class="w-full mb-3 px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-400 text-xs flex items-center justify-between transition">
+                <span><i class="fas fa-search mr-2 text-blue-400"></i> Tezkor qidiruv...</span>
+                <span class="font-code text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border border-white/10">Ctrl+K</span>
+            </button>
+
+            <div class="admin-menu-group-label">Asosiy Boshqaruv</div>
+            <div class="admin-menu-item active" id="menu-dashboard" onclick="switchAdminTab('dashboard', this)"><i class="fas fa-chart-pie w-5 text-center text-blue-400"></i> Dashboard</div>
+            <div class="admin-menu-item" id="menu-studio" onclick="switchAdminTab('studio', this)"><i class="fas fa-cubes w-5 text-center text-indigo-400"></i> Kurs Studiyasi</div>
+            <div class="admin-menu-item" id="menu-users" onclick="switchAdminTab('users', this)">
+                <i class="fas fa-users-cog w-5 text-center text-emerald-400"></i> Foydalanuvchilar
+                <span id="sidebar-users-badge" class="ml-auto bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full px-2 py-0.5 text-[10px] font-black">0</span>
+            </div>
+
+            <div class="admin-menu-group-label">Aloqa &amp; Intellekt</div>
+            <div class="admin-menu-item" id="menu-inbox" onclick="switchAdminTab('inbox', this)"><i class="fas fa-inbox w-5 text-center text-purple-400"></i> Xabarlar <span id="unread-count" class="ml-auto bg-red-500 text-white rounded-full px-2 py-0.5 text-[10px] font-black" style="display:none;">0</span></div>
+            <div class="admin-menu-item" id="menu-ai" onclick="switchAdminTab('ai', this)"><i class="fas fa-brain w-5 text-center text-pink-400"></i> AI Ustoz</div>
+            <div class="admin-menu-item" id="menu-notify" onclick="switchAdminTab('notify', this)"><i class="fas fa-bullhorn w-5 text-center text-amber-400"></i> E'lonlar</div>
+
+            <div class="admin-menu-group-label">Xavfsizlik &amp; Tizim</div>
+            <div class="admin-menu-item" id="menu-staff" onclick="switchAdminTab('staff', this)"><i class="fas fa-user-shield w-5 text-center text-cyan-400"></i> Jamoa</div>
+            <div class="admin-menu-item" id="menu-audit" onclick="switchAdminTab('audit', this)"><i class="fas fa-history w-5 text-center text-orange-400"></i> Audit</div>
+            <div class="admin-menu-item" id="menu-settings" onclick="switchAdminTab('settings', this)"><i class="fas fa-sliders-h w-5 text-center text-gray-400"></i> Sozlamalar</div>
+
+            <div class="mt-auto pt-4 border-t border-white/10 hidden md:block">
+                <div class="admin-menu-item text-red-400 hover:text-white hover:bg-red-500/20" onclick="toggleAdminPanel()"><i class="fas fa-sign-out-alt w-5 text-center"></i> Akademiyaga Qaytish</div>
+            </div>
+        </div>
+        
+        <div class="admin-main-wrapper">
+            <!-- ADMIN TOPBAR -->
+            <div class="admin-topbar">
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] sm:text-[11px] font-extrabold flex items-center gap-1.5"><span class="live-dot"></span> TIZIM FAOL</span>
+                    <span class="text-xs text-gray-400 hidden lg:inline" id="admin-topbar-clock"></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openAddUserModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow transition"><i class="fas fa-user-plus mr-1"></i> <span class="hidden sm:inline">O'quvchi</span></button>
+                    <button type="button" onclick="exportFullSystemBackup()" class="bg-slate-800 hover:bg-slate-700 border border-white/10 text-blue-300 text-xs font-bold px-3 py-2 rounded-xl transition" title="Zaxira yuklab olish"><i class="fas fa-shield-virus"></i> <span class="hidden sm:inline ml-1">Backup</span></button>
+                    <button type="button" onclick="toggleAdminPanel()" class="bg-red-500/15 hover:bg-red-600 text-red-400 hover:text-white w-9 h-9 rounded-xl flex items-center justify-center transition"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+
+            <div class="admin-content-area" id="admin-content-area">
+                <!-- 1. DASHBOARD -->
+                <div id="admin-tab-dashboard" class="admin-tab active">
+                    <div class="admin-section-header">
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-widest text-blue-400">REAL VAQT MONITORING</span>
+                            <h2 class="text-2xl sm:text-3xl font-black text-white">Platforma Statistikasi va Tahlili</h2>
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="updateDashboardStats(true)" class="bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-bold px-4 py-2.5 rounded-xl"><i class="fas fa-sync-alt text-blue-400 mr-1"></i> Yangilash</button>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-cards">
+                        <div class="stat-card" style="border-left: 4px solid #3b82f6;">
+                            <h4>Jami Foydalanuvchilar</h4>
+                            <div class="val" id="stat-users">0</div>
+                            <div class="text-xs text-blue-400 mt-1.5 font-semibold" id="stat-users-sub">O'rtacha: 0%</div>
+                        </div>
+                        <div class="stat-card" style="border-left: 4px solid #10b981;">
+                            <h4>Onlayn O'quvchilar</h4>
+                            <div class="val text-emerald-400" id="stat-online">0</div>
+                            <div class="text-xs text-emerald-300/80 mt-1.5 font-semibold" id="stat-time-sub">Faol: 0</div>
+                        </div>
+                        <div class="stat-card" style="border-left: 4px solid #f59e0b;">
+                            <h4>Kod Jangi G'alabalari</h4>
+                            <div class="val text-amber-400" id="stat-battles">0</div>
+                            <div class="text-xs text-amber-300/80 mt-1.5 font-semibold" id="stat-battles-sub">Barcha o'quvchilar bo'yicha</div>
+                        </div>
+                        <div class="stat-card" style="border-left: 4px solid #8b5cf6;">
+                            <h4>Testlar &amp; Xotira</h4>
+                            <div class="val text-purple-400" id="stat-lessons">0</div>
+                            <div class="text-xs text-purple-300/80 mt-1.5 font-semibold" id="stat-db-sub">0 mavzu • 0 KB</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                        <div class="admin-glass-card">
+                            <h3 class="text-base font-extrabold text-white mb-3"><i class="fas fa-bolt text-amber-400 mr-1.5"></i> Jonli Faollik Lentasi</h3>
+                            <div id="live-activity-feed" class="flex flex-col gap-2 max-h-64 overflow-y-auto pr-1"></div>
+                        </div>
+                        <div class="admin-glass-card">
+                            <h3 class="text-base font-extrabold text-white mb-3"><i class="fas fa-chart-bar text-red-400 mr-1.5"></i> Eng Qiyin Mavzular (Xatolar)</h3>
+                            <div style="height: 240px;"><canvas id="adminChart"></canvas></div>
+                        </div>
+                        <div class="admin-glass-card">
+                            <h3 class="text-base font-extrabold text-white mb-3"><i class="fas fa-chart-pie text-emerald-400 mr-1.5"></i> O'zlashtirish Darajalari</h3>
+                            <div style="height: 240px;"><canvas id="progressDoughnutChart"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. STUDIO: MATN + AMALIYOT + TESTLAR + KOD JANGI BOSHQARUVI -->
+                <div id="admin-tab-studio" class="admin-tab">
+                    <div class="studio-left">
+                        <div class="p-3 sm:p-4 border-b border-white/10">
+                            <div class="flex justify-between items-center mb-2.5">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Mavzular (<span id="studio-count">0</span>)</span>
+                                <button type="button" onclick="studioCreateNew()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg"><i class="fas fa-plus mr-1"></i> Yangi</button>
+                            </div>
+                            <input type="text" id="studio-search" oninput="renderStudioList()" placeholder="Mavzu qidirish..." class="w-full bg-slate-900/90 border border-white/10 text-white text-xs px-3 py-2 rounded-xl outline-none mb-2">
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" onclick="exportFullCourse()" class="bg-slate-800 hover:bg-emerald-700 text-emerald-400 hover:text-white text-[11px] font-bold py-1.5 rounded-lg"><i class="fas fa-download mr-1"></i> Kurs Zaxira</button>
+                                <button type="button" onclick="document.getElementById('import-course-file').click()" class="bg-slate-800 hover:bg-blue-700 text-blue-400 hover:text-white text-[11px] font-bold py-1.5 rounded-lg"><i class="fas fa-upload mr-1"></i> Tiklash</button>
+                                <input type="file" id="import-course-file" style="display:none;" accept=".json" onchange="importFullCourse(event)">
+                            </div>
+                        </div>
+                        <div id="studio-lessons-list" class="flex-1 overflow-y-auto p-3"></div>
+                    </div>
+
+                    <div class="studio-right">
+                        <div class="px-4 sm:px-6 py-3 bg-slate-900/75 border-b border-white/10 flex flex-wrap justify-between items-center gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span id="studio-active-badge" class="bg-blue-600/20 text-blue-400 border border-blue-500/30 px-2.5 py-1 rounded-lg text-xs font-black shrink-0">#0</span>
+                                <h3 id="studio-active-title" class="text-sm sm:text-base font-bold text-white truncate">Dars tanlang</h3>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="studioViewLesson()" class="bg-slate-800 hover:bg-slate-700 text-gray-200 border border-white/10 px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fas fa-external-link-alt mr-1"></i> Ko'rish</button>
+                                <button type="button" id="studio-save-btn" onclick="studioSaveAll()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                                    <span id="studio-dirty-dot" class="w-2 h-2 rounded-full bg-yellow-400 hidden"></span>
+                                    <i class="fas fa-save"></i> Saqlash
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="px-4 sm:px-6 py-2 bg-slate-900/40 border-b border-white/5 flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex gap-1.5 flex-wrap">
+                                <button type="button" id="st-tab-content" onclick="switchStudioSubTab('content')" class="studio-subtab-btn active"><i class="fas fa-file-alt mr-1"></i> Matn</button>
+                                <button type="button" id="st-tab-practice" onclick="switchStudioSubTab('practice')" class="studio-subtab-btn"><i class="fas fa-code mr-1"></i> Amaliyot</button>
+                                <button type="button" id="st-tab-tests" onclick="switchStudioSubTab('tests')" class="studio-subtab-btn"><i class="fas fa-database text-blue-400 mr-1"></i> Testlar (<span id="st-tests-total-count">0</span>)</button>
+                                <button type="button" id="st-tab-battle" onclick="switchStudioSubTab('battle')" class="studio-subtab-btn"><i class="fas fa-swords text-amber-400 mr-1"></i> Kod Jangi</button>
+                            </div>
+                            <label class="flex items-center gap-2 text-xs font-bold text-amber-400 cursor-pointer">
+                                <input type="checkbox" id="studio-draft-toggle" onchange="markStudioDirty()" class="accent-amber-500">
+                                <span>Qoralama (Yashirin)</span>
+                            </label>
+                        </div>
+
+                        <div class="flex-1 overflow-y-auto p-4 sm:p-6" id="studio-work-area">
+                            <!-- MATN BO'LIMI -->
+                            <div id="studio-pane-content">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                    <div class="admin-form-group mb-0 md:col-span-2">
+                                        <label>Mavzu nomi:</label>
+                                        <input type="text" id="studio-title-input" oninput="markStudioDirty()">
+                                    </div>
+                                    <div class="admin-form-group mb-0">
+                                        <label>Modul:</label>
+                                        <input type="text" id="studio-module-input" oninput="markStudioDirty()">
+                                    </div>
+                                </div>
+                                <div id="studio-quill-editor"></div>
+                            </div>
+
+                            <!-- AMALIYOT BO'LIMI -->
+                            <div id="studio-pane-practice" style="display:none;">
+                                <div class="bg-slate-900/60 border border-white/10 rounded-2xl p-5 mb-5">
+                                    <h4 class="text-sm font-bold text-blue-400 mb-2">Boshlang'ich kod (Starter Code)</h4>
+                                    <textarea id="studio-starter-code" rows="6" oninput="markStudioDirty()" class="w-full bg-slate-950 border border-white/10 text-emerald-300 font-code text-sm p-3.5 rounded-xl outline-none"></textarea>
+                                </div>
+                                <div class="bg-slate-900/60 border border-emerald-500/20 rounded-2xl p-5">
+                                    <h4 class="text-sm font-bold text-emerald-400 mb-2">Avto-tekshiruvli topshiriq</h4>
+                                    <div class="admin-form-group"><label>Topshiriq sharti:</label><input type="text" id="studio-task-desc" oninput="markStudioDirty()"></div>
+                                    <div class="admin-form-group mb-0"><label>Kutilayotgan natija:</label><textarea id="studio-task-expected" rows="3" oninput="markStudioDirty()" class="font-code text-sm"></textarea></div>
+                                </div>
+                            </div>
+
+                            <!-- TESTLAR BO'LIMI (TO'G'RI JAVOBNI BELGILASH BILAN) -->
+                            <div id="studio-pane-tests" style="display:none;">
+                                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/75 p-3 rounded-2xl border border-white/10 mb-5">
+                                    <div class="flex flex-wrap gap-2">
+                                        <button type="button" id="pool-btn-final" onclick="switchTestPoolSection('final')" class="test-pool-switch-btn active-final">
+                                            <i class="fas fa-graduation-cap"></i> Yakuniy Testlar (<span id="st-final-count">0</span>)
+                                        </button>
+                                        <button type="button" id="pool-btn-mini" onclick="switchTestPoolSection('mini')" class="test-pool-switch-btn">
+                                            <i class="fas fa-bolt"></i> Mini Testlar (<span id="st-mini-count">0</span>)
+                                        </button>
+                                    </div>
+                                    <span class="text-[11px] text-emerald-400 font-bold"><i class="fas fa-check-circle mr-1"></i> To'g'ri javobni radio tugma orqali belgilang</span>
+                                </div>
+
+                                <div id="pool-section-final">
+                                    <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                                        <span id="final-pool-badge" class="text-xs font-black px-3 py-1 rounded-full bg-blue-600/25 text-blue-300 border border-blue-500/40">Baza: 0 ta</span>
+                                        <div class="flex gap-2">
+                                            <button type="button" onclick="openBulkImportModal('final')" class="bg-purple-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl"><i class="fas fa-file-import mr-1"></i> Ommaviy qo'shish</button>
+                                            <button type="button" onclick="studioAddFinalQ()" class="bg-blue-600 text-white text-xs font-bold px-4 py-2 rounded-xl"><i class="fas fa-plus mr-1"></i> Savol qo'shish</button>
+                                        </div>
+                                    </div>
+                                    <div id="studio-final-list" class="flex flex-col gap-4"></div>
+                                </div>
+
+                                <div id="pool-section-mini" style="display:none;">
+                                    <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                                        <span id="mini-pool-badge" class="text-xs font-black px-3 py-1 rounded-full bg-amber-600/25 text-amber-300 border border-amber-500/40">Baza: 0 ta</span>
+                                        <div class="flex gap-2">
+                                            <button type="button" onclick="openBulkImportModal('mini')" class="bg-purple-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl"><i class="fas fa-file-import mr-1"></i> Ommaviy qo'shish</button>
+                                            <button type="button" onclick="studioAddMiniQ()" class="bg-amber-600 text-white text-xs font-bold px-4 py-2 rounded-xl"><i class="fas fa-plus mr-1"></i> Mini savol</button>
+                                        </div>
+                                    </div>
+                                    <div id="studio-mini-list" class="flex flex-col gap-4"></div>
+                                </div>
+                            </div>
+
+                            <!-- AI BOT KOD JANGI BOSHQARUVI -->
+                            <div id="studio-pane-battle" style="display:none;">
+                                <div id="studio-battle-disabled-notice" style="display:none;" class="bg-slate-900/90 border border-white/15 rounded-2xl p-6 text-center text-gray-300 text-sm mb-4">
+                                    <i class="fas fa-info-circle text-blue-400 text-2xl mb-2"></i>
+                                    <div class="font-bold text-white mb-1">00 (Bosh sahifa) va 01-dars uchun Kod Jangi o'chirilgan</div>
+                                    <p class="text-xs text-gray-400 m-0">Kod Jangi 02-darsdan boshlab barcha darslarda yakuniy testdan keyin faollashadi.</p>
+                                </div>
+                                <div id="studio-battle-editor-box" class="bg-gradient-to-r from-amber-500/15 to-red-500/15 border border-amber-500/35 rounded-2xl p-5 mb-5">
+                                    <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+                                        <h4 class="text-base font-black text-amber-400 m-0"><i class="fas fa-swords mr-2"></i> Ushbu Mavzu Uchun AI Bot Kod Jangi</h4>
+                                        <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">Keyingi darsga o'tish uchun majburiy</span>
+                                    </div>
+                                    <p class="text-xs text-gray-300 mb-4">O'quvchi yakuniy testni muvaffaqiyatli topshirgach, AI Bot quyidagi yechim kodini jonli ravishda yozishni boshlaydi va vaqt ketadi. O'quvchi botdan oldin to'g'ri kodni yozib g'alaba qozonmasa, keyingi dars ochilmaydi.</p>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                                        <div class="admin-form-group mb-0 md:col-span-2">
+                                            <label>Jang masalasi sarlavhasi:</label>
+                                            <input type="text" id="studio-battle-title" oninput="markStudioDirty()" placeholder="Masalan: Ikki sonning eng kattasini topish">
+                                        </div>
+                                        <div class="admin-form-group mb-0">
+                                            <label>Jang vaqti (soniya) va Mukofot balli:</label>
+                                            <div class="grid grid-cols-2 gap-2">
+                                                <input type="number" id="studio-battle-time" oninput="markStudioDirty()" value="120" min="30" max="900" title="Vaqt (soniya)">
+                                                <input type="number" id="studio-battle-xp" oninput="markStudioDirty()" value="50" min="10" max="500" title="Ball">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="admin-form-group">
+                                        <label>Masala sharti va talablari:</label>
+                                        <textarea id="studio-battle-desc" rows="3" oninput="markStudioDirty()" placeholder="Masalan: Ekranga 'Salom Python!' matnini chiqaring."></textarea>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-2">
+                                        <div class="admin-form-group mb-0">
+                                            <label>O'quvchi uchun shablon kod:</label>
+                                            <textarea id="studio-battle-starter" rows="6" oninput="markStudioDirty()" class="font-code text-xs text-emerald-300" placeholder="# Kodingizni shu yerga yozing..."></textarea>
+                                        </div>
+                                        <div class="admin-form-group mb-0">
+                                            <label>AI Bot jonli yozadigan yechim kodi:</label>
+                                            <textarea id="studio-battle-botcode" rows="6" oninput="markStudioDirty()" class="font-code text-xs text-amber-300" placeholder="# AI Bot shu kodni jonli yozib ko'rsatadi..."></textarea>
+                                        </div>
+                                        <div class="admin-form-group mb-0">
+                                            <label>Tekshiruv testlari (Kirish => Natija):</label>
+                                            <textarea id="studio-battle-tests" rows="6" oninput="markStudioDirty()" class="font-code text-xs text-blue-300" placeholder="=> Salom Python!"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. FOYDALANUVCHILARNI TO'LIQ NAZORAT QILISH VA QO'SHISH -->
+                <div id="admin-tab-users" class="admin-tab">
+                    <div class="admin-section-header">
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-400">TO'LIQ NAZORAT TIZIMI</span>
+                            <h2 class="text-2xl sm:text-3xl font-black text-white">Foydalanuvchilar Boshqaruvi</h2>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="openAddUserModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-lg"><i class="fas fa-user-plus mr-1.5"></i> Yangi foydalanuvchi</button>
+                            <button type="button" onclick="exportToCSV()" class="bg-slate-800 hover:bg-slate-700 border border-white/15 text-white font-bold py-2.5 px-4 rounded-xl text-xs"><i class="fas fa-file-excel text-emerald-400 mr-1.5"></i> Excel (CSV)</button>
+                        </div>
+                    </div>
+
+                    <!-- OMMAVIY AMALLAR (BULK BAR) -->
+                    <div id="bulk-users-bar" style="display:none;" class="mb-4 p-3.5 rounded-2xl bg-blue-950/60 border border-blue-500/40 flex flex-wrap items-center justify-between gap-3">
+                        <span class="text-xs font-extrabold text-blue-300"><i class="fas fa-check-square mr-1.5"></i> Tanlanganlar: <b id="selected-users-count" class="text-white">0</b> ta</span>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="bulkUsersAction('unlock_all')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl"><i class="fas fa-key mr-1"></i> Barcha darslarni ochish</button>
+                            <button type="button" onclick="bulkUsersAction('bonus')" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl"><i class="fas fa-gift mr-1"></i> +50 ball bonus</button>
+                            <button type="button" onclick="bulkUsersAction('ban')" class="bg-red-600/80 hover:bg-red-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl"><i class="fas fa-ban mr-1"></i> Bloklash</button>
+                            <button type="button" onclick="bulkUsersAction('unban')" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl"><i class="fas fa-unlock mr-1"></i> Blokdan ochish</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+                        <input type="text" id="admin-user-search" oninput="renderAdminTable()" placeholder="Login, ism yoki izoh bo'yicha qidirish..." class="md:col-span-2 bg-[var(--bg-panel)] border border-white/10 text-white px-4 py-3 rounded-2xl outline-none text-sm">
+                        <select id="admin-user-filter" onchange="renderAdminTable()" class="bg-[var(--bg-panel)] border border-white/10 text-white px-4 py-3 rounded-2xl outline-none text-sm font-bold">
+                            <option value="all">Barcha foydalanuvchilar</option>
+                            <option value="active">Faol o'quvchilar</option>
+                            <option value="vip">👑 VIP / PRO O'quvchilar</option>
+                            <option value="banned">Bloklanganlar</option>
+                            <option value="moderator">Moderatorlar</option>
+                        </select>
+                        <select id="admin-user-sort" onchange="renderAdminTable()" class="bg-[var(--bg-panel)] border border-white/10 text-white px-4 py-3 rounded-2xl outline-none text-sm font-bold">
+                            <option value="recent">Oxirgi faollik bo'yicha</option>
+                            <option value="score">Reyting balli bo'yicha</option>
+                            <option value="progress">O'zlashtirish % bo'yicha</option>
+                            <option value="name">Alifbo (A-Z)</option>
+                        </select>
+                    </div>
+
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th class="w-10"><input type="checkbox" id="select-all-users-chk" onchange="toggleSelectAllUsers(this.checked)" class="accent-blue-500 w-4 h-4"></th>
+                                    <th>Foydalanuvchi &amp; Rol</th>
+                                    <th>Progress &amp; Ochilgan darslar</th>
+                                    <th>Kod Jangi &amp; Reyting</th>
+                                    <th>Holati &amp; Oxirgi faollik</th>
+                                    <th class="text-right">To'liq Nazorat Amallari</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 4. XABARLAR -->
+                <div id="admin-tab-inbox" class="admin-tab">
+                    <div class="admin-section-header">
+                        <h2 class="text-2xl sm:text-3xl font-black text-white">Xabarlar Markazi</h2>
+                        <button type="button" onclick="massMessage()" class="bg-purple-600 hover:bg-purple-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs"><i class="fas fa-paper-plane mr-1"></i> Barchaga Ommaviy Xabar</button>
+                    </div>
+                    <div id="admin-inbox-list" class="flex flex-col gap-3"></div>
+                </div>
+
+                <!-- 5. AI USTOZ -->
+                <div id="admin-tab-ai" class="admin-tab">
+                    <div class="admin-section-header"><h2 class="text-2xl sm:text-3xl font-black text-white">AI Ustoz Bilimlar Bazasi</h2></div>
+                    <div class="admin-glass-card mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div class="admin-form-group mb-0"><label>Kalit so'z (xato yoki mavzu):</label><input type="text" id="ai-q-input" placeholder="Masalan: IndentationError"></div>
+                            <div class="admin-form-group mb-0"><label>AI Javobi:</label><textarea id="ai-a-input" rows="2" placeholder="Yo'l-yo'riq..."></textarea></div>
+                        </div>
+                        <button type="button" onclick="addAIKnowledge()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-2.5 px-6 rounded-xl text-sm"><i class="fas fa-plus mr-1"></i> Qo'shish</button>
+                    </div>
+                    <div class="bg-[var(--bg-panel)] p-5 rounded-2xl border border-white/10" id="ai-knowledge-list"></div>
+                </div>
+
+                <!-- 6. XABARNOMA -->
+                <div id="admin-tab-notify" class="admin-tab">
+                    <div class="admin-section-header"><h2 class="text-2xl sm:text-3xl font-black text-white">Global E'lon / Xabarnoma</h2></div>
+                    <div class="admin-glass-card max-w-2xl">
+                        <div class="admin-form-group"><label>Barcha foydalanuvchilarga tepada ko'rinadigan e'lon matni:</label><textarea id="admin-announcement" rows="3" placeholder="Diqqat! Ertaga soat 20:00 da..."></textarea></div>
+                        <div class="flex gap-3">
+                            <button type="button" onclick="sendAnnouncement()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 px-6 rounded-xl text-sm"><i class="fas fa-bullhorn mr-1"></i> E'lon Qilish</button>
+                            <button type="button" onclick="clearAnnouncement()" class="bg-white/10 hover:bg-red-500/20 text-gray-300 hover:text-red-300 font-bold py-2.5 px-5 rounded-xl text-sm">O'chirish</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. JAMOA VA MODERATORLAR -->
+                <div id="admin-tab-staff" class="admin-tab">
+                    <div class="admin-section-header">
+                        <h2 class="text-2xl sm:text-3xl font-black text-white">Jamoa, Ustozlar va Moderatorlar</h2>
+                        <button type="button" onclick="openAddUserModal('moderator')" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 px-5 rounded-xl text-xs"><i class="fas fa-user-shield mr-1"></i> Yangi Moderator Qo'shish</button>
+                    </div>
+                    <div id="admin-staff-list" class="flex flex-col gap-4"></div>
+                </div>
+
+                <!-- 8. AUDIT LOGS -->
+                <div id="admin-tab-audit" class="admin-tab">
+                    <div class="admin-section-header">
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-widest text-orange-400">XAVFSIZLIK JURNALI</span>
+                            <h2 class="text-2xl sm:text-3xl font-black text-white">Admin Harakatlari Tarixi</h2>
+                        </div>
+                        <button type="button" onclick="clearAuditLogs()" class="bg-red-500/15 hover:bg-red-600 text-red-400 hover:text-white text-xs font-bold px-4 py-2.5 rounded-xl border border-red-500/30"><i class="fas fa-trash mr-1"></i> Jurnalni tozalash</button>
+                    </div>
+                    <div class="admin-glass-card">
+                        <div id="audit-logs-list" class="flex flex-col gap-2.5 max-h-[520px] overflow-y-auto"></div>
+                    </div>
+                </div>
+
+                <!-- 9. TIZIM SOZLAMALARI -->
+                <div id="admin-tab-settings" class="admin-tab">
+                    <div class="admin-section-header"><h2 class="text-2xl sm:text-3xl font-black text-white">Tizim va Xavfsizlik Sozlamalari</h2></div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="admin-glass-card">
+                            <h3 class="text-lg font-extrabold text-white mb-2">Admin Login (<span id="current-admin-display"></span>)</h3>
+                            <div class="admin-form-group"><input type="text" id="new-admin-name" placeholder="Yangi login..."></div>
+                            <button type="button" onclick="changeAdminName()" class="bg-blue-600 hover:bg-blue-500 w-full text-white font-bold py-2.5 rounded-xl text-sm">Yangilash</button>
+                        </div>
+                        <div class="admin-glass-card">
+                            <h3 class="text-lg font-extrabold text-white mb-2">Admin Parol</h3>
+                            <div class="admin-form-group"><input type="password" id="new-admin-pass" placeholder="Yangi parol..."></div>
+                            <button type="button" onclick="changeAdminPassword()" class="bg-emerald-600 hover:bg-emerald-500 w-full text-white font-bold py-2.5 rounded-xl text-sm">Yangilash</button>
+                        </div>
+                    </div>
+                    <div class="admin-glass-card">
+                        <h3 class="text-lg font-extrabold text-white mb-4"><i class="fas fa-shield-alt text-amber-400 mr-2"></i> Platforma Kirish, Texnik Rejim va Zaxira</h3>
+                        <div class="flex flex-wrap items-center justify-between gap-4 py-3.5 border-b border-white/10">
+                            <div>
+                                <div class="font-bold text-sm text-white">Yangi o'quvchilar mustaqil ro'yxatdan o'tishi</div>
+                                <div class="text-xs text-gray-400">O'chirilsa, faqat Admin panel orqali qo'shilgan foydalanuvchilar kira oladi</div>
+                            </div>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="setting-allow-register" onchange="toggleRegistrationSetting()" class="w-5 h-5 accent-emerald-500">
+                                <span id="setting-reg-label" class="text-xs font-extrabold text-emerald-400">Ruxsat berilgan</span>
+                            </label>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-4 py-3.5 border-b border-white/10">
+                            <div>
+                                <div class="font-bold text-sm text-amber-400"><i class="fas fa-tools mr-1"></i> Texnik Ishlar Rejimi (Maintenance Mode)</div>
+                                <div class="text-xs text-gray-400">Yoqilsa, oddiy o'quvchilar uchun platforma vaqtincha yopiladi (faqat Admin va Moderatorlar ishlay oladi)</div>
+                            </div>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="setting-maintenance-mode" onchange="toggleMaintenanceSetting()" class="w-5 h-5 accent-amber-500">
+                                <span id="setting-maint-label" class="text-xs font-extrabold text-gray-400">O'chirilgan</span>
+                            </label>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-4 py-3.5 border-b border-white/10">
+                            <div>
+                                <div class="font-bold text-sm text-white">Barcha o'quvchilarga bonus g'alaba (+1) berish</div>
+                                <div class="text-xs text-gray-400">Bayram yoki rag'batlantirish uchun barcha faol o'quvchilarga ball qo'shish</div>
+                            </div>
+                            <button type="button" onclick="giveBonusToAllUsers()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl"><i class="fas fa-gift mr-1"></i> Bonus berish</button>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-4 pt-3.5">
+                            <div>
+                                <div class="font-bold text-sm text-blue-300">To'liq Tizim Zaxirasi (Import / Export)</div>
+                                <div class="text-xs text-gray-400">Barcha foydalanuvchilar, darslar, testlar va sozlamalarni bitta faylga saqlash yoki tiklash</div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="exportFullSystemBackup()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl"><i class="fas fa-download mr-1"></i> Eksport JSON</button>
+                                <button type="button" onclick="document.getElementById('import-full-backup-file').click()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl border border-white/15"><i class="fas fa-upload mr-1"></i> Import JSON</button>
+                                <input type="file" id="import-full-backup-file" style="display:none;" accept=".json" onchange="importFullSystemBackup(event)">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGIN OYNASI -->
+    <div class="auth-modal" id="login-modal">
+        <div class="modal-content">
+            {% csrf_token %}
+            <div class="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-tr from-blue-500 to-purple-500 rounded-2xl mx-auto flex items-center justify-center mb-5 shadow-xl"><i class="fas fa-rocket text-3xl sm:text-4xl text-white"></i></div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Akademiyaga Kirish</h2>
+            <p class="text-[var(--text-muted)] text-xs sm:text-sm mb-4">Shaxsiy kabinet uchun login va parol kiriting</p>
+            <input type="text" id="username-input" placeholder="Ismingiz (Login)..." onkeydown="if(event.key === 'Enter') saveUser()">
+            <input type="password" id="password-input" placeholder="Shaxsiy parol (kamida 4 belgi)..." onkeydown="if(event.key === 'Enter') saveUser()">
+            <button type="button" onclick="saveUser()">Kirish <i class="fas fa-arrow-right ml-2"></i></button>
+        </div>
+    </div>
+
+    <!-- PROFIL OYNASI -->
+    <div class="profile-modal" id="profile-modal">
+        <div class="modal-content relative !w-[560px]">
+            <button type="button" onclick="closeProfile()" class="absolute top-4 right-4 text-gray-400 hover:text-white w-8 h-8 flex justify-center items-center rounded-full"><i class="fas fa-times"></i></button>
+            <div class="flex items-center gap-4 mb-5 pb-4 border-b border-[var(--border-color)]">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-gradient-to-tr from-blue-600 to-blue-400 rounded-full flex items-center justify-center text-2xl sm:text-3xl font-black text-white" id="profile-avatar">?</div>
+                <div class="text-left min-w-0">
+                    <div class="flex items-center gap-2 mb-1">
+                        <h2 class="text-xl sm:text-2xl font-bold text-white m-0 truncate" id="profile-name">Foydalanuvchi</h2>
+                        <span id="profile-vip-badge" style="display:none;" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/50 text-amber-300 text-[10px] font-black shrink-0">👑 VIP</span>
+                    </div>
+                    <p class="text-blue-400 text-xs sm:text-sm font-bold mb-1" id="profile-title">Trainee Dasturchi 👶</p>
+                    <div class="flex gap-3 text-xs font-bold text-[var(--text-muted)]">
+                        <span><i class="fas fa-fire text-orange-500 mr-1"></i> <span id="prof-streak">0</span> kun</span>
+                        <span><i class="fas fa-swords text-amber-400 mr-1"></i> <span id="prof-battles">0</span> g'alaba</span>
+                    </div>
+                </div>
+            </div>
+            <div class="text-left bg-[var(--bg-dark)] p-4 rounded-2xl border border-[var(--border-color)] mb-4">
+                <div class="flex justify-between text-xs sm:text-sm mb-2 font-medium"><span class="text-gray-300">O'zlashtirilgan mavzular:</span><span class="text-emerald-400 font-bold" id="profile-stats">0/42 (0%)</span></div>
+                <div class="progress-container"><div class="progress-bar" id="profile-progress"></div></div>
+            </div>
+            <button type="button" id="get-cert-btn" onclick="showCertificate()" class="w-full bg-gradient-to-r from-yellow-500 to-yellow-600 text-white font-bold py-3 rounded-xl mb-3" style="display:none;"><i class="fas fa-award mr-2"></i> Sertifikatni ko'rish</button>
+            <div id="student-contact-box" style="display:none;" class="grid grid-cols-2 gap-3">
+                <button type="button" id="user-notif-btn" onclick="toggleUserNotifs()" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-xs sm:text-sm">Bildirishnomalar</button>
+                <button type="button" onclick="toggleStudentInbox(); closeProfile();" class="w-full bg-purple-600 text-white font-bold py-3 rounded-xl text-xs sm:text-sm">Adminga Xat</button>
+            </div>
+        </div>
+    </div>
+
+    {{ django_session|json_script:"django-session" }}
+    <script src="{% static "js/pymasters-inline-1.js" %}"></script>
+    <script src="{% static "js/data/darslar_0_5.js" %}"></script>
+    <script src="{% static "js/data/darslar_6_10.js" %}"></script>
+    <script src="{% static "js/data/darslar_11_15.js" %}"></script>
+    <script src="{% static "js/data/darslar_16_20.js" %}"></script>
+    <script src="{% static "js/data/darslar_21_25.js" %}"></script>
+    <script src="{% static "js/data/darslar_26_30.js" %}"></script>
+    <script src="{% static "js/data/darslar_31_35.js" %}"></script>
+    <script src="{% static "js/data/darslar_36_41.js" %}"></script>
+
+    <script src="{% static "js/pymasters-inline-2.js" %}"></script>
+</body>
+</html>
